@@ -2,6 +2,11 @@ package core
 
 import "context"
 
+const (
+	MaxScannerTokenLen      = 1024 * 1024
+	DefaultChunkUniqueLimit = 100000
+)
+
 type EntrySource interface {
 	ForEach(context.Context, func(Entry) error) error
 }
