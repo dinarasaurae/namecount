@@ -6,3 +6,5 @@
 *.prof
 .DS_Store
 /names.txt
+/huge-10m.txt
+/repeated.txt
