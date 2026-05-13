@@ -66,3 +66,24 @@ func TestCountExternalFrequencySort(t *testing.T) {
 		t.Fatalf("out = %q, want %q", out.String(), want)
 	}
 }
+
+func TestCountExternalEmptyInput(t *testing.T) {
+	source, err := Count(context.Background(), strings.NewReader(""), Options{
+		ChunkUniqueLimit: 2,
+		TempDir:          t.TempDir(),
+	})
+	if err != nil {
+		t.Fatalf("CountExternal returned error: %v", err)
+	}
+	defer func() {
+		_ = source.Close()
+	}()
+
+	entries, err := output.CollectEntries(context.Background(), source, core.SortName)
+	if err != nil {
+		t.Fatalf("CollectEntries returned error: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("entries = %#v, want empty slice", entries)
+	}
+}

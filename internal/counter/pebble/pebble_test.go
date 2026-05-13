@@ -91,3 +91,42 @@ func TestWithDBPath(t *testing.T) {
 		t.Fatalf("path is not a directory")
 	}
 }
+
+func TestWithDBPathResetsPreviousData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "counts.pebble")
+
+	store, err := Count(context.Background(), strings.NewReader("stale\nstale\n"), Options{
+		FlushUniqueLimit: 1,
+		Path:             path,
+	})
+	if err != nil {
+		t.Fatalf("first Count returned error: %v", err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatalf("first Close returned error: %v", err)
+	}
+
+	store, err = Count(context.Background(), strings.NewReader("a\nb\na\n"), Options{
+		FlushUniqueLimit: 1,
+		Path:             path,
+	})
+	if err != nil {
+		t.Fatalf("second Count returned error: %v", err)
+	}
+	defer func() {
+		_ = store.Close()
+	}()
+
+	entries, err := output.CollectEntries(context.Background(), store, core.SortName)
+	if err != nil {
+		t.Fatalf("CollectEntries returned error: %v", err)
+	}
+
+	want := []core.Entry{
+		{Name: "a", Count: 2},
+		{Name: "b", Count: 1},
+	}
+	if !reflect.DeepEqual(entries, want) {
+		t.Fatalf("entries = %#v, want %#v", entries, want)
+	}
+}
