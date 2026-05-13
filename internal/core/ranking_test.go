@@ -76,6 +76,39 @@ func TestEntriesTopByFrequency(t *testing.T) {
 	}
 }
 
+func TestTopByFrequencyWithLimitAboveSize(t *testing.T) {
+	counts := map[string]uint64{
+		"b": 2,
+		"a": 2,
+	}
+
+	entries := TopByFrequency(counts, 10)
+
+	want := []Entry{
+		{Name: "a", Count: 2},
+		{Name: "b", Count: 2},
+	}
+
+	if !reflect.DeepEqual(entries, want) {
+		t.Fatalf("entries = %#v, want %#v", entries, want)
+	}
+}
+
+func TestTopByFrequencyTieBreak(t *testing.T) {
+	counts := map[string]uint64{
+		"c": 1,
+		"a": 1,
+		"b": 1,
+	}
+
+	entries := TopByFrequency(counts, 1)
+
+	want := []Entry{{Name: "a", Count: 1}}
+	if !reflect.DeepEqual(entries, want) {
+		t.Fatalf("entries = %#v, want %#v", entries, want)
+	}
+}
+
 func TestEntriesRejectsTopWithNameSort(t *testing.T) {
 	_, err := Entries(map[string]uint64{"a": 1}, SortName, 1)
 	if err == nil {

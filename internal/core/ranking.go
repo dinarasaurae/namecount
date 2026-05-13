@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"container/heap"
+	"context"
 	"errors"
 	"slices"
 )
@@ -105,6 +106,35 @@ func TopByFrequency(counts map[string]uint64, top int) []Entry {
 	copy(entries, h)
 	SortByFrequency(entries)
 	return entries
+}
+
+func TopByFrequencyFromSource(ctx context.Context, source EntrySource, top int) ([]Entry, error) {
+	if top <= 0 {
+		return nil, nil
+	}
+
+	h := make(entryHeap, 0, top)
+	heap.Init(&h)
+
+	err := source.ForEach(ctx, func(entry Entry) error {
+		if h.Len() < top {
+			heap.Push(&h, entry)
+			return nil
+		}
+		if IsHigherRanked(entry, h[0]) {
+			h[0] = entry
+			heap.Fix(&h, 0)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]Entry, len(h))
+	copy(entries, h)
+	SortByFrequency(entries)
+	return entries, nil
 }
 
 func IsHigherRanked(a, b Entry) bool {
