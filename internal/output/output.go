@@ -19,18 +19,12 @@ type Options struct {
 	TempDir       string
 }
 
-func WriteEntries(ctx context.Context, source core.EntrySource, w io.Writer, mode core.SortMode, top int, opts Options) error {
+func WriteEntries(ctx context.Context, source core.EntrySource, w io.Writer, mode core.SortMode, opts Options) error {
 	if ctx == nil {
 		return core.ErrNilContext
 	}
 	if source == nil {
 		return errors.New("entry source is nil")
-	}
-	if top < 0 {
-		return errors.New("top must be greater than or equal to zero")
-	}
-	if top > 0 && mode != core.SortFrequency {
-		return errors.New("top can be used only with sort=freq")
 	}
 	if opts.SortChunkSize <= 0 {
 		opts.SortChunkSize = DefaultSortChunkSize
@@ -38,13 +32,6 @@ func WriteEntries(ctx context.Context, source core.EntrySource, w io.Writer, mod
 
 	switch mode {
 	case core.SortFrequency:
-		if top > 0 {
-			entries, err := topFromSource(ctx, source, top)
-			if err != nil {
-				return err
-			}
-			return writeEntriesToWriter(w, entries)
-		}
 		return writeFrequencySorted(ctx, source, w, opts)
 	case core.SortName:
 		return writeNameSorted(ctx, source, w, opts)
@@ -58,25 +45,16 @@ func WriteEntries(ctx context.Context, source core.EntrySource, w io.Writer, mod
 	}
 }
 
-func CollectEntries(ctx context.Context, source core.EntrySource, mode core.SortMode, top int) ([]core.Entry, error) {
+func CollectEntries(ctx context.Context, source core.EntrySource, mode core.SortMode) ([]core.Entry, error) {
 	if ctx == nil {
 		return nil, core.ErrNilContext
 	}
 	if source == nil {
 		return nil, errors.New("entry source is nil")
 	}
-	if top < 0 {
-		return nil, errors.New("top must be greater than or equal to zero")
-	}
-	if top > 0 && mode != core.SortFrequency {
-		return nil, errors.New("top can be used only with sort=freq")
-	}
 
 	switch mode {
 	case core.SortFrequency:
-		if top > 0 {
-			return topFromSource(ctx, source, top)
-		}
 		entries, err := collectEntries(ctx, source)
 		if err != nil {
 			return nil, err
@@ -235,19 +213,6 @@ func mergeEntryChunks(ctx context.Context, paths []string, w io.Writer, less ent
 		}
 	}
 
-	return nil
-}
-
-func topFromSource(ctx context.Context, source core.EntrySource, top int) ([]core.Entry, error) {
-	return core.TopByFrequencyFromSource(ctx, source, top)
-}
-
-func writeEntriesToWriter(w io.Writer, entries []core.Entry) error {
-	for _, entry := range entries {
-		if _, err := fmt.Fprintf(w, "%s:%d\n", entry.Name, entry.Count); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

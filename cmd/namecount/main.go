@@ -16,7 +16,6 @@ import (
 
 type appConfig struct {
 	sortMode      core.SortMode
-	top           int
 	workers       int
 	batchSize     int
 	backend       string
@@ -35,7 +34,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 
 	sortValue := flags.String("sort", string(core.SortFrequency), "output order: freq, name, none")
-	top := flags.Int("top", 0, "show only top N names by frequency")
 	workers := flags.Int("workers", memory.DefaultWorkers, "number of worker goroutines")
 	batchSize := flags.Int("batch-size", memory.DefaultBatchSize, "number of lines per worker batch")
 	backend := flags.String("backend", "memory", "counting backend: memory, external, pebble")
@@ -68,7 +66,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	cfg := appConfig{
 		sortMode:      mode,
-		top:           *top,
 		workers:       *workers,
 		batchSize:     *batchSize,
 		backend:       *backend,
@@ -105,13 +102,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func validateConfig(cfg appConfig) error {
-	if cfg.top < 0 {
-		return errors.New("top must be greater than or equal to zero")
-	}
-	if cfg.top > 0 && cfg.sortMode != core.SortFrequency {
-		return errors.New("top can be used only with sort=freq")
-	}
-
 	switch cfg.backend {
 	case "memory":
 		return validateMemoryConfig(cfg)
@@ -143,7 +133,7 @@ func validateDiskConfig(cfg appConfig) error {
 }
 
 func needsSortChunks(cfg appConfig) bool {
-	return cfg.sortMode == core.SortName || (cfg.sortMode == core.SortFrequency && cfg.top == 0)
+	return cfg.sortMode == core.SortName || cfg.sortMode == core.SortFrequency
 }
 
 func runMemory(ctx context.Context, file *os.File, stdout, stderr io.Writer, cfg appConfig) int {
@@ -156,7 +146,7 @@ func runMemory(ctx context.Context, file *os.File, stdout, stderr io.Writer, cfg
 		return 1
 	}
 
-	entries, err := core.Entries(counts, cfg.sortMode, cfg.top)
+	entries, err := core.Entries(counts, cfg.sortMode)
 	if err != nil {
 		printError(stderr, err)
 		return 1
@@ -185,7 +175,7 @@ func runExternal(ctx context.Context, file *os.File, stdout, stderr io.Writer, c
 		_ = source.Close()
 	}()
 
-	err = output.WriteEntries(ctx, source, stdout, cfg.sortMode, cfg.top, output.Options{
+	err = output.WriteEntries(ctx, source, stdout, cfg.sortMode, output.Options{
 		SortChunkSize: cfg.sortChunkSize,
 		TempDir:       cfg.tempDir,
 	})

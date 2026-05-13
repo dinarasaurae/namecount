@@ -33,7 +33,7 @@ func TestWriteEntriesSortNameSortsSource(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	err := WriteEntries(context.Background(), source, &out, core.SortName, 0, Options{
+	err := WriteEntries(context.Background(), source, &out, core.SortName, Options{
 		SortChunkSize: 1,
 		TempDir:       t.TempDir(),
 	})
@@ -55,7 +55,7 @@ func TestWriteEntriesSortNonePreservesSourceOrder(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	err := WriteEntries(context.Background(), source, &out, core.SortNone, 0, Options{})
+	err := WriteEntries(context.Background(), source, &out, core.SortNone, Options{})
 	if err != nil {
 		t.Fatalf("WriteEntries returned error: %v", err)
 	}
@@ -72,10 +72,7 @@ func TestCollectEntriesDoesNotParseFormattedOutput(t *testing.T) {
 		{Name: "plain", Count: 1},
 	}
 
-	entries, err := CollectEntries(context.Background(), source, core.SortName, 0, Options{
-		SortChunkSize: 1,
-		TempDir:       t.TempDir(),
-	})
+	entries, err := CollectEntries(context.Background(), source, core.SortName)
 	if err != nil {
 		t.Fatalf("CollectEntries returned error: %v", err)
 	}
