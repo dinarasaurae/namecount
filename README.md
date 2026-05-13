@@ -146,7 +146,7 @@ go build ./cmd/namecount
 ```bash
 go test ./...
 ```
-Для проверки корректности лучше использовать небольшой файл и маленькие значения chunk. Так мы проверяем chunk/merge-логику, но не создаем миллионы временных файлов.
+Для проверки корректности лучше использовать небольшой файл и маленькие значения chunk, чтобы чекнуть chunk/merge-логику, не создавая миллионы временных файлов.
 
 ```bash
 awk 'BEGIN {
@@ -175,12 +175,6 @@ diff -u /tmp/namecount-memory.txt /tmp/namecount-pebble.txt
 
 ## Проверка скорости
 
-Сначала собрать бинарник:
-
-```bash
-go build -trimpath -o namecount ./cmd/namecount
-```
-
 Сгенерировать файл побольше:
 
 ```bash
@@ -190,7 +184,6 @@ awk 'BEGIN {
   for (i = 0; i < 5000000; i++) print names[i % 10]
 }' > repeated.txt
 ```
-
 Через стандартный `time` на macOS:
 
 ```bash
